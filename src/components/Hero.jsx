@@ -1,7 +1,32 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 
 const Hero = () => {
+  const [isGeneratingResume, setIsGeneratingResume] = useState(false);
+
+  const handleDownloadResume = async (event) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+      return;
+    }
+    event.preventDefault();
+    if (isGeneratingResume) return;
+
+    setIsGeneratingResume(true);
+    try {
+      const { downloadDynamicResumePdf } = await import('../services/resumePdfGenerator');
+      await downloadDynamicResumePdf();
+    } catch {
+      const fallbackLink = document.createElement('a');
+      fallbackLink.href = '/resume.pdf';
+      fallbackLink.download = 'Bishwashree_Chakraborty_Resume.pdf';
+      document.body.appendChild(fallbackLink);
+      fallbackLink.click();
+      document.body.removeChild(fallbackLink);
+    } finally {
+      setIsGeneratingResume(false);
+    }
+  };
+
   return (
     <section id="home" className="min-h-screen bg-red flex items-center pt-20 relative overflow-hidden">
       <div className="container mx-auto px-6">
@@ -33,8 +58,13 @@ const Hero = () => {
               <a href="#contact" className="px-8 py-3 border-2 border-white text-white font-bold uppercase tracking-wider hover:bg-white hover:text-red transition-all text-sm">
                 Contact Me
               </a>
-              <a href="/resume.pdf" className="px-8 py-3 text-white font-bold uppercase tracking-wider underline hover:text-black transition-colors text-sm flex items-center">
-                Download Resume
+              <a
+                href="/resume.pdf"
+                onClick={handleDownloadResume}
+                aria-busy={isGeneratingResume}
+                className="px-8 py-3 text-white font-bold uppercase tracking-wider underline hover:text-black transition-colors text-sm flex items-center"
+              >
+                {isGeneratingResume ? 'Preparing Resume...' : 'Download Resume'}
               </a>
             </div>
           </motion.div>

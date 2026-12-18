@@ -1,32 +1,9 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import { GraduationCap, Calendar, MapPin, Award } from 'lucide-react';
+import { educationItems as education } from '../data/resumeData';
 
 const Education = () => {
-  const education = [
-    {
-      degree: "Bachelor of Technology, Computer Science Engineering",
-      institution: "Barak Valley Engineering College",
-      location: "Assam, India",
-      date: "Aug 2024 - Present",
-      grade: "",
-      desc: "Skills: C, CSS, React, AI/ML, and more.",
-    },
-    {
-      degree: "All India Senior School Certificate (AISSC), Science (PCM)",
-      institution: "Sai Vikash Vidya Niketan",
-      date: "Aug 2021 - May 2023",
-      grade: "Grade: 73%",
-      desc: "",
-    },
-    {
-      degree: "High School Leaving Certificate (HSLC), General Studies",
-      institution: "Emmanuel English Higher Secondary School",
-      date: "Feb 2019 - Jul 2021",
-      grade: "Grade: 73.33%",
-      desc: "Served as Class Captain. Actively represented the school in science competitions and a consistent podium finisher in sports.",
-    }
-  ];
 
   return (
     <section id="education" className="bg-zinc-950 text-white py-20 px-6 md:px-20 relative overflow-hidden">

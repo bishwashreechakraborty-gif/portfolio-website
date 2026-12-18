@@ -2,45 +2,9 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import SectionHeading from './SectionHeading';
 import { Award, ExternalLink } from 'lucide-react';
+import { certificationItems as certs } from '../data/resumeData';
 
 const Certifications = () => {
-  const certs = [
-    {
-      title: "30-Day Summer Internship Program - Brain Tumor MRI Segmentation",
-      issuer: "Technology Innovation Hub (IIT Guwahati)",
-      date: "Jul 2026",
-      credentialId: "IITG/TIDF/SI2026/081",
-      skills: ["Artificial Intelligence (AI)", "Machine Learning"]
-    },
-    {
-      title: "Data Analysis with Python",
-      issuer: "IBM",
-      date: "Apr 2026",
-      credentialId: "2237ba17700944fd9b6ea026b0a0dcbb",
-      skills: ["Data Analysis", "Python"]
-    },
-    {
-      title: "Claude AI: From Basics to Build",
-      issuer: "PW (PhysicsWallah)",
-      date: "Apr 2026",
-      credentialId: "81648272-e005-42e9-9eb0-1c5a68f07f29",
-      skills: ["Claude AI", "Generative AI"]
-    },
-    {
-      title: "Generative AI for All",
-      issuer: "PW (PhysicsWallah)",
-      date: "Apr 2026",
-      credentialId: "67d47252-ff3f-43ac-be5c-fd7e1b58acb5",
-      skills: ["Large Language Models (LLM)", "Machine Learning"]
-    },
-    {
-      title: "Python 101 for Data Science",
-      issuer: "Cognitive Class",
-      date: "Apr 2026",
-      credentialId: "d560c57f8d074143b4318f27dc01b3ca",
-      skills: ["Jupyter", "Python"]
-    }
-  ];
 
   return (
     <section className="bg-red-600 text-white py-24 px-6 md:px-20 relative overflow-hidden">

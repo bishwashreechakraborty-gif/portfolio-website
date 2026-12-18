@@ -1,26 +1,9 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import { Briefcase, Calendar, MapPin } from 'lucide-react';
+import { experienceItems as experiences } from '../data/resumeData';
 
 const Experience = () => {
-  const experiences = [
-    {
-      role: "Summer Intern",
-      company: "Technology Innovation Hub (IIT Guwahati)",
-      location: "Guwahati, Assam, India · On-site",
-      date: "Jul 2026 - Present",
-      desc: "Project: MRI Brain Tumor Classification & Segmentation. Academic internship project showcasing Deep Learning pipeline for Brain Tumor Classification.",
-      skills: ["Python", "Deep Learning", "Artificial Intelligence", "Machine Learning"]
-    },
-    {
-      role: "Social Work Intern",
-      company: "Mother Old Age Home",
-      location: "Guwahati, Assam, India · On-site",
-      date: "Jul 2025 - Aug 2025",
-      desc: "Assisted in daily operations and social welfare activities, organized engagement programs, conducted field observations, and collaborated with a team.",
-      skills: ["Social Work", "Team Collaboration", "Interpersonal Skills"]
-    }
-  ];
 
   return (
     <section id="experience" className="bg-black text-white py-20 px-6 md:px-20 relative overflow-hidden">

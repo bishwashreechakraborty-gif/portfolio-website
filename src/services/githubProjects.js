@@ -229,7 +229,9 @@ export function categorizeAndSortProjects(
     const project = {
       id: repo.name,
       repoName: repo.name,
+      section,
       title: override?.title || formatRepoTitle(repo.name),
+      resumeTitle: override?.resumeTitle || override?.title || formatRepoTitle(repo.name),
       category:
         override?.category ||
         (repo.language ? `${repo.language} · GitHub Repository` : 'Software Project'),
@@ -237,15 +239,25 @@ export function categorizeAndSortProjects(
       highlightLabel: override?.highlightLabel || 'Currently Building',
       stageNote: override?.stageNote || '',
       description: buildProjectDescription(repo, override),
+      hasRealDescription: Boolean(override?.description || (repo.description && repo.description.trim())),
       highlight: override?.highlight || '',
       highlights: Array.isArray(override?.highlights) ? override.highlights : [],
+      resumeBullets: Array.isArray(override?.resumeBullets) ? override.resumeBullets : [],
       tags: buildProjectTags(repo, override, controlTopicsSet),
+      resumeTech: Array.isArray(override?.resumeTech)
+        ? override.resumeTech
+        : buildProjectTags(repo, override, controlTopicsSet),
       githubUrl,
       demoUrl,
       stars: Number(repo.stargazers_count || 0),
+      repoSize: typeof repo.size === 'number' ? repo.size : 1,
       pushedAt: repo.pushed_at || repo.updated_at || '',
       updatedLabel: formatUpdatedDate(repo.pushed_at || repo.updated_at),
       order: typeof override?.order === 'number' ? override.order : Number.MAX_SAFE_INTEGER,
+      resumeRank:
+        typeof override?.resumeRank === 'number' ? override.resumeRank : Number.MAX_SAFE_INTEGER,
+      excludeFromResume: Boolean(override?.excludeFromResume),
+      isCurated: Boolean(override),
     };
 
     if (section === 'currently-building') {

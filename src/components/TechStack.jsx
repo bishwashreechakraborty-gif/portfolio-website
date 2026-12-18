@@ -1,14 +1,9 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import SectionHeading from './SectionHeading';
+import { techStackItems as technologies } from '../data/resumeData';
 
 const TechStack = () => {
-  const technologies = [
-    "Python", "C", "C++", "Java", 
-    "JavaScript", "HTML", "CSS", "React", 
-    "OpenCV", "Machine Learning", "AI", 
-    "Git", "GitHub", "SQL"
-  ];
 
   return (
     <section id="skills" className="py-24 bg-dark text-white relative">

@@ -1,41 +1,132 @@
 @import "tailwindcss";
 
 @theme {
-  --color-black: #050505;
-  --color-dark: #0B0B0B;
-  --color-red: #FF2028;
-  --color-red-bright: #FF2B32;
-  --color-light: #F5F5F5;
-  
-  --font-sans: 'Inter', sans-serif;
-  
-  --animate-wave: wave 10s linear infinite;
-  
-  @keyframes wave {
-    0% { background-position-x: 0; }
-    100% { background-position-x: 1000px; }
-  }
+  --color-paper: #FFFFFF;
+  --color-ivory: #FAF9F5;
+  --color-cream: #F4F2EC;
+  --color-ink: #1E1E1E;
+  --color-muted: #6E6E6E;
+  --color-lavender-wash: #EAE4FA;
+  --color-blue-wash: #E3EEF9;
+  --color-peach-wash: #F9E6DC;
+  --color-yellow-wash: #FBF4D9;
+
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-display: 'Instrument Serif', Georgia, serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 }
 
 @layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: #FAF9F5;
+    color: #1E1E1E;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+
   body {
-    background-color: var(--color-black);
-    color: white;
+    background-color: #FAF9F5;
+    color: #1E1E1E;
     font-family: var(--font-sans);
     overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+/* Lightweight Jitter-inspired geometric motion */
+@keyframes jitterDriftSlow {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(10px, -12px, 0) scale(1.04);
+  }
+}
+
+@keyframes jitterDriftAlt {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(-12px, 10px, 0) rotate(6deg);
+  }
+}
+
+@keyframes jitterRotateSlow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes jitterPortraitFloat {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0);
   }
 }
 
 @layer utilities {
-  .glass-panel {
-    background-color: rgba(255, 255, 255, 0.05);
-    backdrop-filter: blur(12px);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+  .font-editorial {
+    font-family: var(--font-display);
   }
 
-  .text-gradient {
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-image: linear-gradient(to right, var(--color-red), var(--color-red-bright));
+  .jitter-drift-slow {
+    animation: jitterDriftSlow 11s ease-in-out infinite;
+  }
+
+  .jitter-drift-alt {
+    animation: jitterDriftAlt 13s ease-in-out infinite;
+  }
+
+  .jitter-rotate-slow {
+    animation: jitterRotateSlow 36s linear infinite;
+  }
+
+  .jitter-portrait-float {
+    animation: jitterPortraitFloat 7s ease-in-out infinite;
+  }
+
+  .nav-underline {
+    position: relative;
+  }
+
+  .nav-underline::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: -3px;
+    width: 0;
+    height: 1.5px;
+    background-color: #1E1E1E;
+    transition: width 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .nav-underline:hover::after,
+  .nav-underline[data-active="true"]::after {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jitter-drift-slow,
+  .jitter-drift-alt,
+  .jitter-rotate-slow,
+  .jitter-portrait-float {
+    animation: none !important;
+  }
+
+  .nav-underline::after {
+    transition: none !important;
   }
 }

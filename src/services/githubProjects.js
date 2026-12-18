@@ -2,6 +2,7 @@ import {
   GITHUB_CONFIG,
   fallbackRepositories,
   projectOverrides,
+  snapshotSyncedAt,
 } from '../data/projects.js';
 
 const ACRONYM_MAP = {
@@ -47,6 +48,33 @@ const ACRONYM_MAP = {
   'mnist-dataset': 'MNIST',
   'scikit-learn': 'Scikit-Learn',
 };
+
+const RELEVANT_TECH_HINTS = new Set([
+  'python',
+  'pytorch',
+  'tensorflow',
+  'fastapi',
+  'flask',
+  'react',
+  'typescript',
+  'javascript',
+  'opencv',
+  'mediapipe',
+  'langgraph',
+  'chromadb',
+  'postgresql',
+  'mysql',
+  'sqlite',
+  'docker',
+  'java',
+  'c++',
+  'scikit-learn',
+  'jupyter notebook',
+  'jupyter',
+  'machine learning',
+  'deep learning',
+  'computer vision',
+]);
 
 /**
  * Safely validates external HTTP(S) URLs so missing or unsafe links are omitted.
@@ -97,6 +125,44 @@ export function formatTopicLabel(topic) {
 }
 
 /**
+ * Extracts a concise plain-text overview sentence from repository README markdown.
+ */
+export function extractSummaryFromReadme(markdown) {
+  if (!markdown || typeof markdown !== 'string') return '';
+  const lines = markdown.split(/\r?\n/);
+  let inCode = false;
+
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (line.startsWith('```')) {
+      inCode = !inCode;
+      continue;
+    }
+    if (
+      inCode ||
+      !line ||
+      line.startsWith('#') ||
+      line.startsWith('!') ||
+      line.startsWith('<') ||
+      line.startsWith('---') ||
+      line.startsWith('|') ||
+      line.startsWith('[!')
+    ) {
+      continue;
+    }
+    const clean = line
+      .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+      .replace(/[*_`~]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (clean.length >= 28) {
+      return clean.length > 220 ? `${clean.slice(0, 217).trim()}...` : clean;
+    }
+  }
+  return '';
+}
+
+/**
  * Builds deduplicated tech tags while stripping internal classification topics.
  */
 export function buildProjectTags(repo, override, controlTopicsSet) {
@@ -129,15 +195,16 @@ export function buildProjectTags(repo, override, controlTopicsSet) {
     if (uniqueTags.length >= 6) break;
   }
 
-  return uniqueTags.length > 0 ? uniqueTags : ['Open Source'];
+  return uniqueTags.length > 0 ? uniqueTags : ['Software'];
 }
 
 /**
- * Generates an honest description when a repository omits one on GitHub.
+ * Selects the best verified description: curated override -> GitHub description -> README summary -> honest fallback.
  */
 export function buildProjectDescription(repo, override) {
   if (override?.description) return override.description;
   if (repo.description && repo.description.trim()) return repo.description.trim();
+  if (repo.readmeSummary && repo.readmeSummary.trim()) return repo.readmeSummary.trim();
   if (repo.language) {
     return `Public ${repo.language} project maintained on GitHub.`;
   }
@@ -174,8 +241,46 @@ export function formatUpdatedDate(isoDate) {
 }
 
 /**
- * Normalizes, classifies, and sorts public GitHub repositories into:
- * `currentlyBuilding`, `featured`, and `other`.
+ * Scores relevance, documentation quality, completeness, and tech diversity.
+ * Returns -1 when a repository is empty, experimental without substance, or undocumented.
+ */
+export function evaluateProjectQuality(repo, override, config, tags) {
+  const repoSize = typeof repo.size === 'number' ? repo.size : 10;
+  const hasRealDescription = Boolean(
+    override?.description ||
+      (repo.description && repo.description.trim().length > 0) ||
+      (repo.readmeSummary && repo.readmeSummary.trim().length > 0)
+  );
+  const hasReadme = Boolean(repo.hasReadme || override);
+  const minSize = typeof config?.minRepoSizeKb === 'number' ? config.minRepoSizeKb : 5;
+
+  // Gate out empty, trivial, or completely undocumented repositories unless explicitly curated
+  if (!override) {
+    if (repoSize === 0 || repoSize < minSize) return -1;
+    if (!hasRealDescription && !hasReadme) return -1;
+  }
+
+  let score = 0;
+  if (hasRealDescription) score += 25;
+  if (hasReadme) score += 20;
+  if (repoSize >= 50) score += 15;
+  else if (repoSize >= 10) score += 8;
+
+  if (normalizeHttpUrl(override?.demoUrl || repo.homepage)) score += 15;
+
+  const techHits = (tags || []).filter((t) => RELEVANT_TECH_HINTS.has(t.toLowerCase())).length;
+  score += Math.min(techHits * 5, 25);
+
+  if (typeof override?.order === 'number') {
+    score += Math.max(0, 80 - override.order * 10);
+  }
+
+  return score;
+}
+
+/**
+ * Normalizes, filters, scores, categorizes, and sorts public GitHub repositories into:
+ * `featured`, `currentlyBuilding`, and `other`.
  */
 export function categorizeAndSortProjects(
   rawRepos,
@@ -184,29 +289,46 @@ export function categorizeAndSortProjects(
 ) {
   const safeRepos = Array.isArray(rawRepos) ? rawRepos : [];
   const excludedSet = new Set((config.excludedRepos || []).map((n) => n.toLowerCase()));
-  const controlTopicsSet = new Set([
-    ...(config.topics?.currentlyBuilding || []),
-    ...(config.topics?.featured || []),
-    ...(config.topics?.experimental || []),
-    ...(config.topics?.hidden || []),
-  ].map((t) => t.toLowerCase()));
+  const controlTopicsSet = new Set(
+    [
+      ...(config.topics?.currentlyBuilding || []),
+      ...(config.topics?.featured || []),
+      ...(config.topics?.experimental || []),
+      ...(config.topics?.hidden || []),
+    ].map((t) => t.toLowerCase())
+  );
 
   const currentlyBuilding = [];
   const featured = [];
   const other = [];
+  const seenNames = new Set();
 
   for (const repo of safeRepos) {
     if (!repo || !repo.name) continue;
+    const dedupeKey = repo.name.toLowerCase();
+    if (seenNames.has(dedupeKey)) continue;
+    seenNames.add(dedupeKey);
+
     const override = getOverrideForRepo(repo.name, overrides);
     const repoTopics = Array.isArray(repo.topics) ? repo.topics : [];
 
-    // Exclude profile repo, hidden repos, and forks unless explicitly opted in
-    if (excludedSet.has(repo.name.toLowerCase())) continue;
+    // Exclude profile repo, portfolio repo, hidden repos, and forks
+    if (excludedSet.has(dedupeKey)) continue;
     if (override?.hidden || hasAnyTopic(repoTopics, config.topics?.hidden)) continue;
     if (repo.fork && config.excludeForks && !override?.includeFork) continue;
 
-    // GitHub topics take precedence for seamless zero-code classification,
-    // falling back to configured section overrides, then 'other'.
+    // Exclude experimental repos unless explicitly showcased
+    const isExperimental =
+      hasAnyTopic(repoTopics, config.topics?.experimental) || override?.status === 'Experimental';
+    if (isExperimental && !override?.section && !hasAnyTopic(repoTopics, config.topics?.featured)) {
+      continue;
+    }
+
+    const tags = buildProjectTags(repo, override, controlTopicsSet);
+    const qualityScore = evaluateProjectQuality(repo, override, config, tags);
+    if (qualityScore < 0) continue;
+
+    // GitHub topics take precedence for seamless zero-code classification
     let section = 'other';
     if (hasAnyTopic(repoTopics, config.topics?.currentlyBuilding)) {
       section = 'currently-building';
@@ -219,7 +341,7 @@ export function categorizeAndSortProjects(
     let status = override?.status || 'Completed';
     if (section === 'currently-building' || hasAnyTopic(repoTopics, config.topics?.currentlyBuilding)) {
       status = 'In Progress';
-    } else if (hasAnyTopic(repoTopics, config.topics?.experimental)) {
+    } else if (isExperimental) {
       status = 'Experimental';
     }
 
@@ -239,18 +361,21 @@ export function categorizeAndSortProjects(
       highlightLabel: override?.highlightLabel || 'Currently Building',
       stageNote: override?.stageNote || '',
       description: buildProjectDescription(repo, override),
-      hasRealDescription: Boolean(override?.description || (repo.description && repo.description.trim())),
+      hasRealDescription: Boolean(
+        override?.description ||
+          (repo.description && repo.description.trim()) ||
+          (repo.readmeSummary && repo.readmeSummary.trim())
+      ),
       highlight: override?.highlight || '',
       highlights: Array.isArray(override?.highlights) ? override.highlights : [],
       resumeBullets: Array.isArray(override?.resumeBullets) ? override.resumeBullets : [],
-      tags: buildProjectTags(repo, override, controlTopicsSet),
-      resumeTech: Array.isArray(override?.resumeTech)
-        ? override.resumeTech
-        : buildProjectTags(repo, override, controlTopicsSet),
+      tags,
+      resumeTech: Array.isArray(override?.resumeTech) ? override.resumeTech : tags,
       githubUrl,
       demoUrl,
       stars: Number(repo.stargazers_count || 0),
-      repoSize: typeof repo.size === 'number' ? repo.size : 1,
+      repoSize: typeof repo.size === 'number' ? repo.size : 10,
+      qualityScore,
       pushedAt: repo.pushed_at || repo.updated_at || '',
       updatedLabel: formatUpdatedDate(repo.pushed_at || repo.updated_at),
       order: typeof override?.order === 'number' ? override.order : Number.MAX_SAFE_INTEGER,
@@ -269,14 +394,17 @@ export function categorizeAndSortProjects(
     }
   }
 
-  // Automatic sorting:
-  // - Currently Building & Other Projects: newest activity (`pushedAt`) first
-  // - Featured Projects: explicit `order` first, then newest activity (`pushedAt`)
   currentlyBuilding.sort((a, b) => toTimestamp(b.pushedAt) - toTimestamp(a.pushedAt));
   featured.sort(
-    (a, b) => a.order - b.order || toTimestamp(b.pushedAt) - toTimestamp(a.pushedAt)
+    (a, b) =>
+      a.order - b.order ||
+      b.qualityScore - a.qualityScore ||
+      toTimestamp(b.pushedAt) - toTimestamp(a.pushedAt)
   );
-  other.sort((a, b) => toTimestamp(b.pushedAt) - toTimestamp(a.pushedAt));
+  other.sort(
+    (a, b) =>
+      b.qualityScore - a.qualityScore || toTimestamp(b.pushedAt) - toTimestamp(a.pushedAt)
+  );
 
   return {
     currentlyBuilding,
@@ -287,17 +415,26 @@ export function categorizeAndSortProjects(
 }
 
 /**
- * Returns immediate fallback categorized projects for instant initial render.
+ * Returns immediate snapshot-backed categorized projects for instant initial render.
  */
 export function getFallbackProjects() {
   return {
     ...categorizeAndSortProjects(fallbackRepositories),
     syncStatus: 'fallback',
-    syncedAt: null,
+    syncedAt: snapshotSyncedAt,
   };
 }
 
-function readCachedRepos(storage, cacheKey, ttlMs) {
+function getDefaultStorage() {
+  if (typeof window === 'undefined') return null;
+  try {
+    return window.localStorage || window.sessionStorage || null;
+  } catch {
+    return null;
+  }
+}
+
+function readCachedRecord(storage, cacheKey) {
   if (!storage) return null;
   try {
     const raw = storage.getItem(cacheKey);
@@ -306,14 +443,13 @@ function readCachedRepos(storage, cacheKey, ttlMs) {
     if (!parsed || !Array.isArray(parsed.repos) || typeof parsed.cachedAt !== 'number') {
       return null;
     }
-    if (Date.now() - parsed.cachedAt > ttlMs) return null;
     return parsed;
   } catch {
     return null;
   }
 }
 
-function writeCachedRepos(storage, cacheKey, repos) {
+function writeCachedRecord(storage, cacheKey, repos) {
   if (!storage) return;
   try {
     storage.setItem(
@@ -328,24 +464,68 @@ function writeCachedRepos(storage, cacheKey, repos) {
   }
 }
 
+async function enrichUncuratedReposWithReadmes(repos, fetchImpl) {
+  if (typeof fetchImpl !== 'function') return repos;
+  const excludedSet = new Set(GITHUB_CONFIG.excludedRepos.map((n) => n.toLowerCase()));
+
+  let fetchBudget = 6;
+  return Promise.all(
+    repos.map(async (repo) => {
+      if (!repo || !repo.name || repo.fork || excludedSet.has(repo.name.toLowerCase())) {
+        return repo;
+      }
+      if (repo.readmeSummary !== undefined) return repo;
+
+      const override = getOverrideForRepo(repo.name, projectOverrides);
+      if (override && repo.description) return repo;
+      if (fetchBudget <= 0) return repo;
+      fetchBudget -= 1;
+
+      const branch = repo.default_branch || 'main';
+      const readmeUrl = `https://raw.githubusercontent.com/${encodeURIComponent(
+        GITHUB_CONFIG.username
+      )}/${encodeURIComponent(repo.name)}/${encodeURIComponent(branch)}/README.md`;
+
+      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = controller ? setTimeout(() => controller.abort(), 2500) : null;
+
+      try {
+        const res = await fetchImpl(readmeUrl, controller ? { signal: controller.signal } : undefined);
+        if (!res.ok) return { ...repo, hasReadme: false };
+        const text = await res.text();
+        return {
+          ...repo,
+          hasReadme: text.trim().length > 40,
+          readmeSummary: extractSummaryFromReadme(text),
+        };
+      } catch {
+        return repo;
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+    })
+  );
+}
+
 /**
- * Securely fetches public repositories from the unauthenticated GitHub REST API.
- * Never requires or embeds any private access token in frontend code.
+ * Securely fetches public repositories from the unauthenticated GitHub REST API,
+ * enriches undocumented repositories via README.md, caches results in storage,
+ * and falls back gracefully on rate-limit or network errors.
  */
 export async function fetchGitHubProjects({
   forceRefresh = false,
   fetchImpl = globalThis.fetch,
-  storage = typeof window !== 'undefined' ? window.sessionStorage : null,
+  storage = getDefaultStorage(),
 } = {}) {
-  if (!forceRefresh) {
-    const cached = readCachedRepos(storage, GITHUB_CONFIG.cacheKey, GITHUB_CONFIG.cacheTtlMs);
-    if (cached) {
-      return {
-        ...categorizeAndSortProjects(cached.repos),
-        syncStatus: 'cached',
-        syncedAt: new Date(cached.cachedAt).toISOString(),
-      };
-    }
+  const cached = readCachedRecord(storage, GITHUB_CONFIG.cacheKey);
+  const isCacheFresh = cached && Date.now() - cached.cachedAt <= GITHUB_CONFIG.cacheTtlMs;
+
+  if (!forceRefresh && isCacheFresh) {
+    return {
+      ...categorizeAndSortProjects(cached.repos),
+      syncStatus: 'cached',
+      syncedAt: new Date(cached.cachedAt).toISOString(),
+    };
   }
 
   if (typeof fetchImpl !== 'function') {
@@ -372,14 +552,25 @@ export async function fetchGitHubProjects({
       throw new Error('Unexpected GitHub API payload');
     }
 
-    writeCachedRepos(storage, GITHUB_CONFIG.cacheKey, repos);
+    const enrichedRepos = await enrichUncuratedReposWithReadmes(repos, fetchImpl);
+    writeCachedRecord(storage, GITHUB_CONFIG.cacheKey, enrichedRepos);
 
     return {
-      ...categorizeAndSortProjects(repos),
+      ...categorizeAndSortProjects(enrichedRepos),
       syncStatus: 'live',
       syncedAt: new Date().toISOString(),
     };
   } catch (error) {
+    // Prefer latest cached live data before static fallback snapshot
+    if (cached) {
+      return {
+        ...categorizeAndSortProjects(cached.repos),
+        syncStatus: 'stale-cache',
+        syncedAt: new Date(cached.cachedAt).toISOString(),
+        errorMessage: error instanceof Error ? error.message : 'Unable to refresh from GitHub',
+      };
+    }
+
     return {
       ...getFallbackProjects(),
       errorMessage: error instanceof Error ? error.message : 'Unable to sync with GitHub',

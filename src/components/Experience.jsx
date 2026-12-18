@@ -1,64 +1,71 @@
 import React from 'react';
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import { Briefcase, Calendar, MapPin } from 'lucide-react';
+import SectionHeading from './SectionHeading';
 import { experienceItems as experiences } from '../data/resumeData';
+import { JITTER_EASE, VIEWPORT_CONFIG } from '../motion/presets';
 
 const Experience = () => {
-
+  const shouldReduceMotion = useReducedMotion();
   return (
-    <section id="experience" className="bg-black text-white py-20 px-6 md:px-20 relative overflow-hidden">
-      <div className="absolute top-1/2 left-0 w-[500px] h-[500px] bg-red-600/5 rounded-full blur-[100px] pointer-events-none -translate-y-1/2"></div>
-      
-      <div className="max-w-4xl mx-auto relative z-10">
-        <motion.div
-          initial={{ opacity: 0, y: 50 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8 }}
-          viewport={{ once: true }}
-          className="mb-16"
-        >
-          <h2 className="text-4xl md:text-5xl font-bold mb-4 tracking-tight">Professional <span className="text-red-500">Experience</span></h2>
-          <div className="h-1 w-24 bg-red-600"></div>
-        </motion.div>
+    <section
+      id="experience"
+      className="bg-[#FFFFFF] text-[#1E1E1E] py-24 border-b border-black/[0.08] relative"
+    >
+      <div className="max-w-6xl mx-auto px-6 relative z-10">
+        <SectionHeading
+          indexLabel="04"
+          subtitle="Hands-on Practice"
+          title="Professional"
+          italicAccent="Experience"
+        />
 
-        <div className="relative border-l border-zinc-800 pl-8 ml-4 space-y-12">
+        <div className="relative border-l border-black/15 pl-7 sm:pl-9 ml-2 space-y-8">
           {experiences.map((item, index) => (
             <motion.div
-              key={index}
-              initial={{ opacity: 0, x: -50 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.6, delay: index * 0.1 }}
-              viewport={{ once: true }}
+              key={`${item.company}-${item.role}`}
+              initial={shouldReduceMotion ? false : { opacity: 0, y: 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.45, delay: index * 0.07, ease: JITTER_EASE }}
+              viewport={VIEWPORT_CONFIG}
               className="relative"
             >
-              <div className="absolute -left-[41px] top-0 p-2 bg-zinc-950 border border-zinc-800 rounded-full text-red-500 shadow-[0_0_15px_rgba(220,38,38,0.3)]">
-                <Briefcase size={24} />
+              <div className="absolute -left-[41px] sm:-left-[49px] top-1 w-7 h-7 rounded-sm bg-[#EAE4FA] border border-black/15 flex items-center justify-center text-[#1E1E1E]">
+                <Briefcase size={13} />
               </div>
-              
-              <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-8 hover:border-red-500/30 transition-colors">
-                <div className="flex flex-col md:flex-row md:justify-between md:items-start gap-4 mb-4">
+
+              <div className="bg-[#FAF9F5] rounded-md p-6 sm:p-8 border border-black/[0.09] hover:border-black/20 transition-colors">
+                <div className="flex flex-col md:flex-row md:justify-between md:items-start gap-4 mb-3">
                   <div>
-                    <h3 className="text-2xl font-bold text-white mb-1">{item.role}</h3>
-                    <h4 className="text-red-400 text-lg font-medium">{item.company}</h4>
+                    <h3 className="font-editorial text-2xl sm:text-3xl font-normal text-[#1E1E1E] mb-1">
+                      {item.role}
+                    </h3>
+                    <h4 className="text-[#5A4896] text-sm sm:text-base font-semibold">
+                      {item.company}
+                    </h4>
                   </div>
-                  <div className="flex items-center gap-2 text-gray-400 text-sm font-medium bg-black/50 px-4 py-2 rounded-full border border-zinc-800 w-fit">
-                    <Calendar size={16} />
+
+                  <div className="inline-flex items-center gap-2 text-[#1E1E1E] text-xs font-mono bg-[#FFFFFF] px-3 py-1 rounded-sm border border-black/[0.09] w-fit shrink-0">
+                    <Calendar size={12} className="text-[#5A4896]" />
                     <span>{item.date}</span>
                   </div>
                 </div>
-                
-                <div className="flex items-center gap-2 text-gray-400 mb-6">
-                  <MapPin size={18} className="text-gray-500" />
-                  <span className="text-md">{item.location}</span>
+
+                <div className="flex items-center gap-2 text-[#6E6E6E] text-xs font-mono mb-4">
+                  <MapPin size={13} className="shrink-0" />
+                  <span>{item.location}</span>
                 </div>
-                
-                <p className="text-gray-300 leading-relaxed mb-6">
+
+                <p className="text-[#444444] leading-relaxed mb-5 text-sm sm:text-base">
                   {item.desc}
                 </p>
 
-                <div className="flex flex-wrap gap-2 mt-4">
-                  {item.skills.map(skill => (
-                    <span key={skill} className="px-3 py-1 bg-black text-xs font-medium text-gray-300 rounded-md border border-zinc-800">
+                <div className="flex flex-wrap gap-2">
+                  {item.skills.map((skill) => (
+                    <span
+                      key={skill}
+                      className="px-2.5 py-1 bg-[#FFFFFF] text-[11px] font-mono text-[#1E1E1E] rounded-sm border border-black/[0.09]"
+                    >
                       {skill}
                     </span>
                   ))}

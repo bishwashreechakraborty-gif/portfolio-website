@@ -1,107 +1,108 @@
 import React, { useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
-import { ArrowUpRight, Code2, ExternalLink, RefreshCw } from 'lucide-react';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
+import { ArrowUpRight, ChevronDown, Code2, ExternalLink, RefreshCw } from 'lucide-react';
 import { FiGithub } from 'react-icons/fi';
 import { GITHUB_CONFIG } from '../data/projects';
 import { fetchGitHubProjects, getFallbackProjects } from '../services/githubProjects';
+import {
+  JITTER_EASE,
+  staggerContainerPreset,
+  staggerItemPreset,
+  VIEWPORT_CONFIG,
+} from '../motion/presets';
+import SectionHeading from './SectionHeading';
 
-const INITIAL_OTHER_VISIBLE = 6;
+const PASTEL_ACCENTS = [
+  'bg-[#EAE4FA]/60',
+  'bg-[#E3EEF9]/60',
+  'bg-[#F9E6DC]/60',
+  'bg-[#FBF4D9]/70',
+];
 
-const STATUS_STYLES = {
-  'In Progress': {
-    badge: 'bg-red-500/10 text-red-400 border-red-500/30',
-    dot: 'bg-red-500 animate-pulse',
-  },
-  Completed: {
-    badge: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/25',
-    dot: 'bg-emerald-400',
-  },
-  Experimental: {
-    badge: 'bg-amber-500/10 text-amber-400 border-amber-500/25',
-    dot: 'bg-amber-400',
-  },
-};
+const formatProjectNumber = (index) => String(index + 1).padStart(2, '0');
 
-const StatusBadge = ({ status }) => {
-  const style = STATUS_STYLES[status] || STATUS_STYLES.Completed;
+const StatusPill = ({ status }) => {
+  const styles =
+    status === 'In Progress'
+      ? 'bg-[#EAE4FA] text-[#1E1E1E] border-[#5A4896]/30'
+      : 'bg-[#E3EEF9] text-[#1E1E1E] border-black/10';
+
   return (
     <span
-      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border ${style.badge}`}
+      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-sm font-mono text-[11px] font-medium border ${styles}`}
     >
-      <span className={`w-1.5 h-1.5 rounded-full ${style.dot}`} />
+      <span
+        className={`w-1.5 h-1.5 rounded-full ${
+          status === 'In Progress' ? 'bg-[#5A4896] motion-safe:animate-pulse' : 'bg-emerald-700'
+        }`}
+      />
       {status}
     </span>
   );
 };
 
-const CategoryHeader = ({ title, count, accent = 'zinc', rightContent = null }) => {
-  const dotClass =
-    accent === 'red-pulse'
-      ? 'bg-red-500 animate-pulse'
-      : accent === 'red'
-        ? 'bg-red-500'
-        : 'bg-gray-400';
-
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
-      <div className="flex items-center gap-3">
-        <span className={`w-2.5 h-2.5 rounded-full ${dotClass}`} />
-        <h3 className="text-xl md:text-2xl font-bold tracking-tight text-white">{title}</h3>
-        <span className="px-2.5 py-0.5 text-xs font-mono bg-zinc-900 text-gray-300 border border-zinc-800 rounded-full">
-          {count}
-        </span>
-      </div>
-      {rightContent}
-    </div>
-  );
-};
-
-const TagList = ({ tags }) => (
-  <div className="flex flex-wrap gap-2">
-    {tags.map((tag) => (
-      <span
-        key={tag}
-        className="px-3 py-1 bg-black text-xs font-medium text-gray-300 rounded-md border border-zinc-800"
-      >
-        {tag}
-      </span>
-    ))}
-  </div>
-);
-
-const ProjectLinks = ({ githubUrl, demoUrl, title }) => (
-  <div className="flex flex-wrap items-center gap-3">
-    <a
+const ProjectLinks = ({ githubUrl, demoUrl, title, shouldReduceMotion }) => (
+  <div className="flex flex-wrap items-center gap-4">
+    <motion.a
       href={githubUrl}
       target="_blank"
       rel="noreferrer"
-      aria-label={`View ${title} source code on GitHub`}
-      className="inline-flex items-center gap-2 text-sm font-medium text-gray-300 hover:text-white transition-colors"
+      whileHover={shouldReduceMotion ? undefined : { x: 1.5 }}
+      whileTap={shouldReduceMotion ? undefined : { scale: 0.98 }}
+      aria-label={`View ${title} repository on GitHub`}
+      className="group/link inline-flex items-center gap-1.5 text-sm font-semibold text-[#1E1E1E] hover:text-[#5A4896] transition-colors"
     >
-      <FiGithub size={17} />
-      <span>View Repository</span>
-      <ArrowUpRight size={15} className="text-gray-500 group-hover:text-red-400 transition-colors" />
-    </a>
+      <FiGithub size={15} />
+      <span className="nav-underline">GitHub</span>
+      <ArrowUpRight
+        size={14}
+        className="text-[#6E6E6E] group-hover/link:translate-x-0.5 group-hover/link:-translate-y-0.5 group-hover/link:text-[#5A4896] transition-transform"
+      />
+    </motion.a>
 
     {demoUrl && (
-      <a
+      <motion.a
         href={demoUrl}
         target="_blank"
         rel="noreferrer"
+        whileHover={shouldReduceMotion ? undefined : { y: -1.5 }}
+        whileTap={shouldReduceMotion ? undefined : { scale: 0.98 }}
         aria-label={`Open live demo of ${title}`}
-        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-red-600/15 hover:bg-red-600 text-red-400 hover:text-white border border-red-500/30 transition-all"
+        className="group/demo inline-flex items-center gap-1.5 px-3 py-1 rounded-sm text-xs font-semibold bg-[#1E1E1E] hover:bg-[#333333] text-[#FFFFFF] transition-colors"
       >
-        <ExternalLink size={14} />
+        <ExternalLink size={12} />
         <span>Live Demo</span>
-      </a>
+        <ArrowUpRight
+          size={12}
+          className="group-hover/demo:translate-x-0.5 group-hover/demo:-translate-y-0.5 transition-transform"
+        />
+      </motion.a>
     )}
   </div>
+);
+
+const SequentialTags = ({ tags, shouldReduceMotion, baseDelay = 0.08 }) => (
+  <motion.div
+    {...(shouldReduceMotion ? {} : staggerContainerPreset(0.032, baseDelay))}
+    className="flex flex-wrap gap-2 mb-6"
+  >
+    {tags.map((tag) => (
+      <motion.span
+        key={tag}
+        variants={shouldReduceMotion ? undefined : staggerItemPreset}
+        className="px-2.5 py-1 bg-[#FAF9F5] border border-black/[0.09] rounded-sm font-mono text-[11px] text-[#1E1E1E]"
+      >
+        {tag}
+      </motion.span>
+    ))}
+  </motion.div>
 );
 
 const Projects = () => {
   const [projectData, setProjectData] = useState(() => getFallbackProjects());
   const [isSyncing, setIsSyncing] = useState(true);
-  const [showAllOther, setShowAllOther] = useState(false);
+  const [showMoreProjects, setShowMoreProjects] = useState(false);
+  const shouldReduceMotion = useReducedMotion();
 
   useEffect(() => {
     let isMounted = true;
@@ -120,280 +121,370 @@ const Projects = () => {
     };
   }, []);
 
-  const handleManualSync = async () => {
+  const handleManualRefresh = async () => {
     setIsSyncing(true);
     const result = await fetchGitHubProjects({ forceRefresh: true });
     setProjectData(result);
     setIsSyncing(false);
   };
 
-  const { currentlyBuilding, featured, other, syncStatus } = projectData;
-  const visibleOther = showAllOther ? other : other.slice(0, INITIAL_OTHER_VISIBLE);
+  const { currentlyBuilding, featured, other, syncStatus, errorMessage } = projectData;
 
   const syncLabel = isSyncing
     ? 'Syncing GitHub...'
     : syncStatus === 'live'
       ? 'Live GitHub Sync'
       : syncStatus === 'cached'
-        ? 'GitHub Synced'
-        : 'Offline Snapshot';
+        ? 'GitHub Synced (Cached)'
+        : syncStatus === 'stale-cache'
+          ? 'Cached Fallback'
+          : 'Snapshot Fallback';
 
   return (
-    <section className="bg-zinc-950 text-white py-20 px-6 md:px-20 relative overflow-hidden">
-      <div className="absolute top-1/3 right-0 w-[420px] h-[420px] bg-red-600/5 rounded-full blur-[120px] pointer-events-none" />
-
-      <div className="max-w-7xl mx-auto relative z-10">
-        <motion.div
-          initial={{ opacity: 0, y: 50 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8 }}
-          viewport={{ once: true }}
-          className="flex flex-col md:flex-row justify-between items-start md:items-end mb-12 gap-6"
-        >
+    <section
+      id="projects"
+      className="bg-[#FAF9F5] text-[#1E1E1E] py-24 border-b border-black/[0.08] relative"
+    >
+      <div className="max-w-6xl mx-auto px-6 relative z-10">
+        {/* Section Header + Sync Controls */}
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-14 gap-6">
           <div>
-            <h2 className="text-4xl md:text-5xl font-bold mb-4 tracking-tight">
-              Recent <span className="text-red-500">Innovations</span>
-            </h2>
-            <div className="h-1 w-24 bg-red-600 mb-4" />
-            <p className="text-gray-400 max-w-2xl">
-              Automatically synced with my public GitHub repositories—featuring active builds, selected AI/ML systems, and ongoing experiments.
+            <SectionHeading
+              indexLabel="03"
+              subtitle="Selected Works · Text-Only Index"
+              title="Featured"
+              italicAccent="Projects"
+              className="!mb-3"
+            />
+            <motion.p
+              initial={shouldReduceMotion ? false : { opacity: 0, y: 10 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={VIEWPORT_CONFIG}
+              transition={{ duration: 0.45, delay: 0.1, ease: JITTER_EASE }}
+              className="text-[#555555] max-w-2xl leading-relaxed"
+            >
+              Automatically synchronized with my public GitHub repositories—ranked by technical depth, documentation quality, and real implementation.
+            </motion.p>
+          </div>
+
+          <div className="flex flex-col items-start md:items-end gap-2 shrink-0">
+            <div className="flex flex-wrap items-center gap-3">
+              <motion.button
+                type="button"
+                onClick={handleManualRefresh}
+                disabled={isSyncing}
+                whileHover={shouldReduceMotion ? undefined : { y: -1.5 }}
+                whileTap={shouldReduceMotion ? undefined : { scale: 0.98 }}
+                className="inline-flex items-center gap-2 px-3.5 py-2 bg-[#FFFFFF] hover:bg-[#F4F2EC] border border-black/15 rounded-md text-xs font-medium text-[#1E1E1E] transition-colors disabled:opacity-60 cursor-pointer"
+                title="Fetch latest public repositories from GitHub"
+              >
+                <span
+                  className={`w-2 h-2 rounded-full ${
+                    syncStatus === 'live' || syncStatus === 'cached'
+                      ? 'bg-emerald-600'
+                      : 'bg-amber-600'
+                  }`}
+                />
+                <span>Refresh GitHub Projects</span>
+                <RefreshCw
+                  size={13}
+                  className={isSyncing ? 'animate-spin text-[#5A4896]' : 'text-[#6E6E6E]'}
+                />
+              </motion.button>
+
+              <a
+                href={`${GITHUB_CONFIG.profileUrl}?tab=repositories`}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 text-xs font-mono font-medium text-[#1E1E1E] hover:text-[#5A4896] transition-colors group"
+              >
+                <span className="nav-underline">All Repositories</span>
+                <Code2 size={14} className="group-hover:translate-x-0.5 transition-transform" />
+              </a>
+            </div>
+
+            <p className="font-mono text-[11px] text-[#6E6E6E]" role="status">
+              {syncLabel}
+              {errorMessage ? ' — showing verified cached/snapshot data' : ''}
             </p>
           </div>
+        </div>
 
-          <div className="flex flex-wrap items-center gap-4 shrink-0">
-            <button
-              type="button"
-              onClick={handleManualSync}
-              disabled={isSyncing}
-              className="inline-flex items-center gap-2 px-3.5 py-2 bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 rounded-lg text-xs font-medium text-gray-300 transition-colors disabled:opacity-60 cursor-pointer"
-              title="Refresh public repositories from GitHub"
-            >
-              <span
-                className={`w-2 h-2 rounded-full ${
-                  syncStatus === 'fallback' ? 'bg-amber-400' : 'bg-emerald-400'
-                }`}
-              />
-              <span>{syncLabel}</span>
-              <RefreshCw size={13} className={isSyncing ? 'animate-spin text-red-400' : 'text-gray-400'} />
-            </button>
+        {/* 1. Featured Projects — Strictly Text-Only Editorial Grid */}
+        {featured.length > 0 && (
+          <div className="mb-16">
+            <div className="grid md:grid-cols-2 gap-6">
+              {featured.map((project, index) => {
+                const isLead = index === 0;
+                const badgeWash = PASTEL_ACCENTS[index % PASTEL_ACCENTS.length];
+                return (
+                  <motion.article
+                    key={project.id}
+                    initial={shouldReduceMotion ? false : { opacity: 0, y: 20 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.48, delay: index * 0.07, ease: JITTER_EASE }}
+                    viewport={VIEWPORT_CONFIG}
+                    whileHover={shouldReduceMotion ? undefined : { y: -3 }}
+                    className={`${
+                      isLead ? 'md:col-span-2' : ''
+                    } bg-[#FFFFFF] hover:bg-[#FCFBF8] border border-black/[0.1] hover:border-[#5A4896]/55 rounded-md p-6 sm:p-8 transition-colors duration-300 group flex flex-col justify-between shadow-[0_2px_14px_rgba(30,30,30,0.03)] hover:shadow-[0_14px_34px_rgba(30,30,30,0.06)]`}
+                  >
+                    <div>
+                      <div className="flex flex-wrap items-center justify-between gap-3 mb-5 pb-4 border-b border-black/[0.07]">
+                        <div className="flex items-center gap-3">
+                          <motion.span
+                            initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.85 }}
+                            whileInView={{ opacity: 1, scale: 1 }}
+                            viewport={VIEWPORT_CONFIG}
+                            transition={{
+                              duration: 0.35,
+                              delay: index * 0.07 + 0.08,
+                              ease: JITTER_EASE,
+                            }}
+                            className={`font-mono text-xs font-semibold px-2.5 py-1 rounded-sm ${badgeWash} border border-black/[0.08] text-[#1E1E1E] group-hover:scale-105 transition-transform`}
+                          >
+                            {formatProjectNumber(index)}
+                          </motion.span>
+                          <span className="font-mono text-xs uppercase tracking-wider text-[#6E6E6E]">
+                            {project.category}
+                          </span>
+                        </div>
+                        <StatusPill status={project.status} />
+                      </div>
 
-            <a
-              href={`${GITHUB_CONFIG.profileUrl}?tab=repositories`}
-              target="_blank"
-              rel="noreferrer"
-              className="flex items-center gap-2 text-gray-400 hover:text-white transition-colors group"
-            >
-              Explore All My Repositories{' '}
-              <Code2 size={18} className="group-hover:translate-x-1 transition-transform" />
-            </a>
-          </div>
-        </motion.div>
-
-        {/* 1. Currently Building */}
-        {currentlyBuilding.length > 0 && (
-          <div className="mb-14">
-            <CategoryHeader
-              title="Currently Building"
-              count={currentlyBuilding.length}
-              accent="red-pulse"
-            />
-
-            <div className="space-y-6">
-              {currentlyBuilding.map((project, index) => (
-                <motion.div
-                  key={project.id}
-                  initial={{ opacity: 0, y: 30 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.6, delay: index * 0.08 }}
-                  viewport={{ once: true }}
-                  className="bg-zinc-900 border border-red-500/30 hover:border-red-500/60 rounded-xl p-8 hover:-translate-y-1 transition-all duration-300 group relative overflow-hidden"
-                >
-                  <div className="absolute -top-20 -right-20 w-64 h-64 bg-red-600/10 rounded-full blur-3xl pointer-events-none" />
-
-                  <div className="relative z-10">
-                    <div className="flex flex-wrap items-center justify-between gap-4 mb-5">
-                      <div className="flex flex-wrap items-center gap-2.5">
-                        <span className="inline-flex items-center gap-2 px-3 py-1 bg-red-600/15 border border-red-500/30 rounded-full text-xs font-bold uppercase tracking-wider text-red-400">
-                          <span className="w-2 h-2 bg-red-500 rounded-full animate-pulse" />
-                          {project.highlightLabel || 'Currently Building'}
+                      <h3 className="font-editorial text-3xl sm:text-4xl font-normal text-[#1E1E1E] mb-3 group-hover:translate-x-1 group-hover:text-[#5A4896] transition-all duration-300">
+                        <span className="relative inline-block after:content-[''] after:absolute after:left-0 after:bottom-0 after:h-[1.5px] after:w-full after:bg-[#5A4896] after:origin-left after:scale-x-0 group-hover:after:scale-x-100 after:transition-transform after:duration-300">
+                          {project.title}
                         </span>
-                        <StatusBadge status={project.status} />
-                        {(project.stageNote || project.updatedLabel) && (
-                          <span className="text-xs font-mono text-gray-400">
-                            {project.stageNote || `Updated ${project.updatedLabel}`}
+                      </h3>
+
+                      <p
+                        className={`text-[#444444] leading-relaxed mb-4 ${
+                          isLead ? 'text-base sm:text-lg max-w-4xl' : 'text-sm sm:text-base'
+                        }`}
+                      >
+                        {project.description}
+                      </p>
+
+                      {project.highlight && (
+                        <p className="text-xs font-mono text-[#1E1E1E] bg-[#FAF9F5] border border-black/[0.08] rounded-sm px-3.5 py-2.5 mb-5">
+                          {project.highlight}
+                        </p>
+                      )}
+                    </div>
+
+                    <div>
+                      <SequentialTags
+                        tags={project.tags}
+                        shouldReduceMotion={shouldReduceMotion}
+                        baseDelay={index * 0.05 + 0.1}
+                      />
+
+                      <div className="pt-4 border-t border-black/[0.07] flex flex-wrap items-center justify-between gap-4">
+                        <ProjectLinks
+                          githubUrl={project.githubUrl}
+                          demoUrl={project.demoUrl}
+                          title={project.title}
+                          shouldReduceMotion={shouldReduceMotion}
+                        />
+                        {project.updatedLabel && (
+                          <span className="font-mono text-[11px] text-[#6E6E6E]">
+                            Updated {project.updatedLabel}
                           </span>
                         )}
                       </div>
-
-                      <ProjectLinks
-                        githubUrl={project.githubUrl}
-                        demoUrl={project.demoUrl}
-                        title={project.title}
-                      />
                     </div>
-
-                    <p className="text-xs uppercase tracking-wider text-gray-400 font-medium mb-1">
-                      {project.category}
-                    </p>
-                    <h4 className="text-2xl md:text-3xl font-bold mb-3 group-hover:text-red-400 transition-colors">
-                      {project.title}
-                    </h4>
-                    <p className="text-gray-300 mb-5 leading-relaxed max-w-4xl">
-                      {project.description}
-                    </p>
-
-                    {project.highlights.length > 0 && (
-                      <ul className="grid md:grid-cols-3 gap-3 mb-6">
-                        {project.highlights.map((item) => (
-                          <li
-                            key={item}
-                            className="flex items-start gap-2.5 text-sm text-gray-300 bg-black/50 border border-zinc-800/90 rounded-lg p-3"
-                          >
-                            <span className="w-1.5 h-1.5 rounded-full bg-red-500 mt-1.5 shrink-0" />
-                            <span>{item}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-
-                    <TagList tags={project.tags} />
-                  </div>
-                </motion.div>
-              ))}
+                  </motion.article>
+                );
+              })}
             </div>
           </div>
         )}
 
-        {/* 2. Featured Projects */}
-        {featured.length > 0 && (
+        {/* 2. Currently Building — Rendered only when active builds exist */}
+        {currentlyBuilding.length > 0 && (
           <div className="mb-14">
-            <CategoryHeader
-              title="Featured Projects"
-              count={featured.length}
-              accent="red"
-            />
-
-            <div className="grid md:grid-cols-2 lg:grid-cols-2 gap-8">
-              {featured.map((project, index) => (
-                <motion.div
-                  key={project.id}
-                  initial={{ opacity: 0, y: 30 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.5, delay: index * 0.1 }}
-                  viewport={{ once: true }}
-                  className="bg-zinc-900 border border-zinc-800 rounded-xl p-8 hover:-translate-y-2 hover:border-red-500/50 transition-all duration-300 group flex flex-col justify-between"
-                >
-                  <div>
-                    <div className="flex flex-wrap justify-between items-center gap-3 mb-4">
-                      <span className="text-xs uppercase tracking-wider text-gray-400 font-medium">
-                        {project.category}
-                      </span>
-                      <StatusBadge status={project.status} />
-                    </div>
-
-                    <h4 className="text-2xl font-bold mb-3 group-hover:text-red-400 transition-colors">
-                      {project.title}
-                    </h4>
-
-                    <p className="text-gray-400 mb-5 leading-relaxed">
-                      {project.description}
-                    </p>
-
-                    {project.highlight && (
-                      <p className="text-xs text-gray-300 bg-black/50 border border-zinc-800/80 rounded-lg px-3.5 py-2.5 mb-5">
-                        {project.highlight}
-                      </p>
-                    )}
-                  </div>
-
-                  <div>
-                    <TagList tags={project.tags} />
-
-                    <div className="pt-5 mt-6 border-t border-zinc-800/80 flex items-center justify-between gap-4">
-                      <ProjectLinks
-                        githubUrl={project.githubUrl}
-                        demoUrl={project.demoUrl}
-                        title={project.title}
-                      />
-                    </div>
-                  </div>
-                </motion.div>
-              ))}
+            <div className="flex items-center justify-between gap-4 mb-6 pb-3 border-b border-black/[0.09]">
+              <div className="flex items-center gap-3">
+                <span className="w-2 h-2 rounded-full bg-[#5A4896] motion-safe:animate-pulse" />
+                <h3 className="font-editorial text-2xl sm:text-3xl font-normal text-[#1E1E1E]">
+                  Currently Building
+                </h3>
+                <span className="font-mono text-xs px-2 py-0.5 rounded-sm bg-[#EAE4FA] border border-black/10 text-[#1E1E1E]">
+                  {currentlyBuilding.length}
+                </span>
+              </div>
+              <span className="font-mono text-xs text-[#6E6E6E]">Active Development</span>
             </div>
-          </div>
-        )}
 
-        {/* 3. Other Projects (Auto-Synced Public Repositories) */}
-        {other.length > 0 && (
-          <div>
-            <CategoryHeader
-              title="Other Projects"
-              count={other.length}
-              accent="zinc"
-              rightContent={
-                other.length > INITIAL_OTHER_VISIBLE && (
-                  <button
-                    type="button"
-                    onClick={() => setShowAllOther((prev) => !prev)}
-                    className="text-xs font-semibold uppercase tracking-wider text-red-400 hover:text-white border border-zinc-800 hover:border-red-500/50 bg-zinc-900 px-3.5 py-1.5 rounded-lg transition-colors cursor-pointer"
-                  >
-                    {showAllOther ? 'Show Fewer' : `Show All (${other.length})`}
-                  </button>
-                )
-              }
-            />
-
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {visibleOther.map((project, index) => (
-                <motion.div
+            <div className="space-y-5">
+              {currentlyBuilding.map((project, index) => (
+                <motion.article
                   key={project.id}
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.4, delay: Math.min(index * 0.05, 0.3) }}
-                  className="bg-zinc-900 border border-zinc-800 rounded-xl p-6 hover:-translate-y-1.5 hover:border-red-500/50 transition-all duration-300 group flex flex-col justify-between"
+                  initial={shouldReduceMotion ? false : { opacity: 0, y: 18 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.48, delay: index * 0.06, ease: JITTER_EASE }}
+                  viewport={VIEWPORT_CONFIG}
+                  className="bg-[#FFFFFF] hover:bg-[#FCFBF8] border border-[#5A4896]/35 hover:border-[#5A4896] rounded-md p-6 sm:p-8 transition-colors group"
                 >
-                  <div>
-                    <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                      <span className="text-[11px] uppercase tracking-wider text-gray-400 font-medium">
-                        {project.category}
+                  <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
+                    <div className="flex flex-wrap items-center gap-3">
+                      <span className="font-mono text-xs font-semibold px-2.5 py-1 rounded-sm bg-[#EAE4FA] border border-black/[0.08] text-[#1E1E1E]">
+                        {formatProjectNumber(index)}
                       </span>
-                      <StatusBadge status={project.status} />
-                    </div>
-
-                    <h4 className="text-xl font-bold mb-2 group-hover:text-red-400 transition-colors">
-                      {project.title}
-                    </h4>
-
-                    <p className="text-sm text-gray-400 mb-4 leading-relaxed">
-                      {project.description}
-                    </p>
-
-                    {project.highlight && (
-                      <p className="text-xs text-gray-300 bg-black/50 border border-zinc-800/80 rounded-lg px-3 py-2 mb-4">
-                        {project.highlight}
-                      </p>
-                    )}
-                  </div>
-
-                  <div>
-                    <TagList tags={project.tags} />
-
-                    <div className="pt-4 mt-5 border-t border-zinc-800/80 flex items-center justify-between gap-3">
-                      <ProjectLinks
-                        githubUrl={project.githubUrl}
-                        demoUrl={project.demoUrl}
-                        title={project.title}
-                      />
-                      {project.updatedLabel && (
-                        <span className="text-[11px] font-mono text-gray-500 shrink-0">
-                          {project.updatedLabel}
+                      <StatusPill status={project.status} />
+                      {(project.stageNote || project.updatedLabel) && (
+                        <span className="font-mono text-xs text-[#6E6E6E]">
+                          {project.stageNote || `Updated ${project.updatedLabel}`}
                         </span>
                       )}
                     </div>
+
+                    <ProjectLinks
+                      githubUrl={project.githubUrl}
+                      demoUrl={project.demoUrl}
+                      title={project.title}
+                      shouldReduceMotion={shouldReduceMotion}
+                    />
                   </div>
-                </motion.div>
+
+                  <h4 className="font-editorial text-3xl font-normal text-[#1E1E1E] mb-2 group-hover:translate-x-1 group-hover:text-[#5A4896] transition-all duration-300">
+                    <span className="relative inline-block after:content-[''] after:absolute after:left-0 after:bottom-0 after:h-[1.5px] after:w-full after:bg-[#5A4896] after:origin-left after:scale-x-0 group-hover:after:scale-x-100 after:transition-transform after:duration-300">
+                      {project.title}
+                    </span>
+                  </h4>
+
+                  <p className="text-[#444444] leading-relaxed mb-5 max-w-4xl">
+                    {project.description}
+                  </p>
+
+                  {project.highlights.length > 0 && (
+                    <ul className="grid md:grid-cols-3 gap-3 mb-5">
+                      {project.highlights.map((item) => (
+                        <li
+                          key={item}
+                          className="text-xs sm:text-sm text-[#1E1E1E] bg-[#FAF9F5] border border-black/[0.08] rounded-sm p-3.5 leading-relaxed"
+                        >
+                          {item}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+
+                  <SequentialTags
+                    tags={project.tags}
+                    shouldReduceMotion={shouldReduceMotion}
+                    baseDelay={0.08}
+                  />
+                </motion.article>
               ))}
             </div>
+          </div>
+        )}
+
+        {/* 3. More Projects — Smooth collapse/expand toggle */}
+        {other.length > 0 && (
+          <div>
+            <div className="flex flex-wrap items-center justify-between gap-4 pt-4">
+              <div>
+                <p className="font-mono text-xs uppercase tracking-wider text-[#6E6E6E]">
+                  Additional Public Repositories
+                </p>
+                <p className="text-sm text-[#444444] mt-0.5">
+                  {other.length} additional documented projects synced from GitHub.
+                </p>
+              </div>
+
+              <motion.button
+                type="button"
+                onClick={() => setShowMoreProjects((prev) => !prev)}
+                aria-expanded={showMoreProjects}
+                whileHover={shouldReduceMotion ? undefined : { y: -1.5 }}
+                whileTap={shouldReduceMotion ? undefined : { scale: 0.98 }}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-md bg-[#FFFFFF] hover:bg-[#EAE4FA]/60 border border-black/15 text-sm font-semibold text-[#1E1E1E] transition-colors cursor-pointer"
+              >
+                <span>
+                  {showMoreProjects ? 'Hide More Projects' : `View More Projects (${other.length})`}
+                </span>
+                <ChevronDown
+                  size={16}
+                  className={`transition-transform duration-200 ${showMoreProjects ? 'rotate-180' : ''}`}
+                />
+              </motion.button>
+            </div>
+
+            <AnimatePresence initial={false}>
+              {showMoreProjects && (
+                <motion.div
+                  initial={shouldReduceMotion ? false : { opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: 'auto' }}
+                  exit={shouldReduceMotion ? undefined : { opacity: 0, height: 0 }}
+                  transition={{ duration: 0.32, ease: JITTER_EASE }}
+                  className="overflow-hidden"
+                >
+                  <div className="mt-8 border border-black/[0.09] rounded-md bg-[#FFFFFF] divide-y divide-black/[0.08]">
+                    {other.map((project, index) => (
+                      <motion.div
+                        key={project.id}
+                        initial={shouldReduceMotion ? false : { opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{
+                          duration: 0.3,
+                          delay: Math.min(index * 0.035, 0.25),
+                          ease: JITTER_EASE,
+                        }}
+                        className="p-6 hover:bg-[#FAF9F5] transition-colors group flex flex-col lg:flex-row lg:items-center justify-between gap-6"
+                      >
+                        <div className="lg:max-w-2xl">
+                          <div className="flex flex-wrap items-center gap-3 mb-2">
+                            <span className="font-mono text-xs text-[#5A4896] font-semibold">
+                              {formatProjectNumber(featured.length + index)}
+                            </span>
+                            <h4 className="font-editorial text-2xl font-normal text-[#1E1E1E] group-hover:translate-x-1 group-hover:text-[#5A4896] transition-all">
+                              <span className="relative inline-block after:content-[''] after:absolute after:left-0 after:bottom-0 after:h-[1.5px] after:w-full after:bg-[#5A4896] after:origin-left after:scale-x-0 group-hover:after:scale-x-100 after:transition-transform after:duration-300">
+                                {project.title}
+                              </span>
+                            </h4>
+                            <span className="font-mono text-[11px] text-[#6E6E6E]">
+                              · {project.category}
+                            </span>
+                          </div>
+
+                          <p className="text-sm text-[#555555] leading-relaxed mb-3">
+                            {project.description}
+                          </p>
+
+                          <div className="flex flex-wrap gap-1.5">
+                            {project.tags.map((tag) => (
+                              <span
+                                key={tag}
+                                className="px-2 py-0.5 bg-[#FAF9F5] border border-black/[0.08] rounded-sm font-mono text-[11px] text-[#1E1E1E]"
+                              >
+                                {tag}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+
+                        <div className="flex flex-col sm:flex-row lg:flex-col items-start lg:items-end gap-2 shrink-0">
+                          <ProjectLinks
+                            githubUrl={project.githubUrl}
+                            demoUrl={project.demoUrl}
+                            title={project.title}
+                            shouldReduceMotion={shouldReduceMotion}
+                          />
+                          {project.updatedLabel && (
+                            <span className="font-mono text-[11px] text-[#6E6E6E]">
+                              Updated {project.updatedLabel}
+                            </span>
+                          )}
+                        </div>
+                      </motion.div>
+                    ))}
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
         )}
       </div>

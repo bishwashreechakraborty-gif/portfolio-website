@@ -1,67 +1,100 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { motion } from 'framer-motion';
+import { ArrowUpRight, Eye } from 'lucide-react';
 import { FiGithub } from 'react-icons/fi';
+import SectionHeading from './SectionHeading';
+
+const CLOAK_SCREENSHOT_URL =
+  'https://raw.githubusercontent.com/bishwashreechakraborty-gif/AI-Invisible-Cloak/main/AI%20Invisible%20Cloak/output/screenshots/cloak_snap_20260817_193104.png';
 
 const FeaturedProject = () => {
+  const [imgFailed, setImgFailed] = useState(false);
+
   return (
-    <section className="bg-black text-white py-20 px-6 md:px-20 relative overflow-hidden">
-      <div className="absolute inset-0 bg-red-600/10 opacity-30 pointer-events-none"></div>
-      
-      <div className="max-w-7xl mx-auto relative z-10">
+    <section className="bg-[#FAF9F6] text-[#252525] pt-24 pb-10 border-t border-black/[0.08] relative overflow-hidden">
+      <div className="max-w-7xl mx-auto px-6 relative z-10">
+        <SectionHeading
+          indexLabel="03"
+          subtitle="Featured Masterpiece"
+          title="Computer Vision"
+          italicAccent="Spotlight"
+          className="!mb-10"
+        />
+
         <motion.div
-          initial={{ opacity: 0, y: 50 }}
+          initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8 }}
+          transition={{ duration: 0.55 }}
           viewport={{ once: true }}
-          className="mb-12"
+          className="bg-[#F2F0EA] border border-black/[0.09] hover:border-[#B9A7E8] rounded-3xl p-6 sm:p-8 lg:p-10 transition-all duration-300 group shadow-[0_12px_40px_rgba(37,37,37,0.04)]"
         >
-          <h2 className="text-4xl md:text-5xl font-bold mb-4 tracking-tight">Featured <span className="text-red-500">Masterpiece</span></h2>
-          <div className="h-1 w-24 bg-red-600"></div>
+          <div className="grid lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+            <div className="lg:col-span-6 space-y-5">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#B9C9B3]/45 border border-black/10 text-xs font-mono text-[#252525]">
+                <Eye size={13} />
+                <span>Real-Time Computer Vision</span>
+              </div>
+
+              <h3 className="font-editorial text-3xl sm:text-4xl font-normal text-[#252525]">
+                AI Invisible Cloak
+              </h3>
+
+              <p className="text-[#555555] text-base leading-relaxed">
+                A real-time computer vision project that creates an invisibility effect using Python and OpenCV. By manipulating the background and foreground using HSV color detection and AI-based person segmentation, it simulates the iconic Harry Potter invisibility cloak.
+              </p>
+
+              <div className="flex flex-wrap gap-2">
+                {['Python', 'OpenCV', 'MediaPipe', 'HSV Color Detection', 'Computer Vision'].map(
+                  (tag) => (
+                    <span
+                      key={tag}
+                      className="px-3 py-1 bg-[#FAF9F6] border border-black/[0.09] rounded-full text-xs font-medium text-[#252525]"
+                    >
+                      {tag}
+                    </span>
+                  )
+                )}
+              </div>
+
+              <div className="pt-2">
+                <a
+                  href="https://github.com/bishwashreechakraborty-gif/AI-Invisible-Cloak"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="group/btn inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#252525] hover:bg-[#3A3A3A] text-[#FAF9F6] text-sm font-semibold transition-all"
+                >
+                  <FiGithub size={16} />
+                  <span>View on GitHub</span>
+                  <ArrowUpRight
+                    size={15}
+                    className="group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5 transition-transform"
+                  />
+                </a>
+              </div>
+            </div>
+
+            <div className="lg:col-span-6">
+              <div className="relative rounded-2xl overflow-hidden border border-black/10 bg-[#FAF9F6] aspect-video flex items-center justify-center shadow-sm">
+                {!imgFailed ? (
+                  <img
+                    src={CLOAK_SCREENSHOT_URL}
+                    alt="AI Invisible Cloak real-time output screenshot"
+                    loading="lazy"
+                    onError={() => setImgFailed(true)}
+                    className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
+                  />
+                ) : (
+                  <div className="flex flex-col items-center gap-3 text-[#6E5AA8] p-8 text-center">
+                    <Eye size={40} />
+                    <span className="font-mono text-xs uppercase tracking-wider text-[#555555]">
+                      OpenCV + MediaPipe Hybrid Masking
+                    </span>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
         </motion.div>
-
-        <div className="grid md:grid-cols-2 gap-12 items-center">
-          <motion.div
-            initial={{ opacity: 0, x: -50 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.8, delay: 0.2 }}
-            viewport={{ once: true }}
-            className="space-y-6"
-          >
-            <h3 className="text-3xl font-bold">AI Invisible Cloak</h3>
-            <p className="text-gray-400 text-lg leading-relaxed">
-              A real-time computer vision project that creates an invisibility effect using Python and OpenCV. By manipulating the background and foreground using HSV color detection, it perfectly simulates the iconic Harry Potter invisibility cloak.
-            </p>
-            <div className="flex flex-wrap gap-3">
-              {['Python', 'OpenCV', 'HSV Color Detection', 'Computer Vision'].map((tag) => (
-                <span key={tag} className="px-4 py-2 bg-zinc-900 border border-zinc-800 rounded-full text-sm font-medium text-gray-300">
-                  {tag}
-                </span>
-              ))}
-            </div>
-            
-            <div className="flex gap-4 pt-4">
-              <a href="https://github.com/bishwashreechakraborty-gif/AI-Invisible-Cloak" target="_blank" rel="noreferrer" className="flex items-center gap-2 px-6 py-3 bg-red-600 hover:bg-red-700 text-white font-semibold rounded-lg transition-colors">
-                <FiGithub size={20} />
-                View on GitHub
-              </a>
-            </div>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, scale: 0.9 }}
-            whileInView={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.8, delay: 0.4 }}
-            viewport={{ once: true }}
-            className="relative group rounded-2xl overflow-hidden shadow-2xl shadow-red-900/20 aspect-video flex items-center justify-center bg-zinc-900 border border-zinc-800"
-          >
-            <div className="absolute inset-0 bg-gradient-to-tr from-black to-zinc-900 z-10 opacity-80 group-hover:opacity-60 transition-opacity duration-500"></div>
-            <div className="relative z-20 text-red-500/30 group-hover:text-red-500/50 transition-colors duration-500">
-               <svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M2 12h4l3-9 5 18 3-9h5"/>
-              </svg>
-            </div>
-          </motion.div>
-        </div>
       </div>
     </section>
   );

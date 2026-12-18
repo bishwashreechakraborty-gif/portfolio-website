@@ -1,56 +1,113 @@
-import React from 'react';
-import { motion } from 'framer-motion';
+import React, { useRef } from 'react';
+import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 import SectionHeading from './SectionHeading';
-import { Code, Cpu, Eye, BookOpen } from 'lucide-react';
+import { JITTER_EASE, staggerContainerPreset, staggerItemPreset, VIEWPORT_CONFIG } from '../motion/presets';
+
+const EDITORIAL_DETAILS = [
+  {
+    label: 'Academic Base',
+    value: 'B.Tech in Computer Science & Engineering · Barak Valley Engineering College, Assam',
+  },
+  {
+    label: 'Internship Work',
+    value: 'Summer Intern at Technology Innovation Hub, IIT Guwahati (MRI Tumor AI)',
+  },
+  {
+    label: 'Recent Focus',
+    value: 'Multi-Agent RAG (PathPilot AI) · Offline Lexical Phishing Detection (PhishGuard AI)',
+  },
+  {
+    label: 'Engineering Approach',
+    value: 'Modular Python backends, reproducible ML pipelines, automated tests & clean UI',
+  },
+];
 
 const About = () => {
-  const stats = [
-    { icon: <Code size={32} className="text-red mb-4" />, value: "17+", label: "GitHub Repositories" },
-    { icon: <Cpu size={32} className="text-red mb-4" />, value: "Multiple", label: "AI/ML Projects" },
-    { icon: <Eye size={32} className="text-red mb-4" />, value: "Focus", label: "Computer Vision" },
-    { icon: <BookOpen size={32} className="text-red mb-4" />, value: "B.Tech", label: "CSE Student" }
-  ];
+  const shouldReduceMotion = useReducedMotion();
+  const sectionRef = useRef(null);
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ['start end', 'end start'],
+  });
+  const decorY = useTransform(scrollYProgress, [0, 1], [-18, 18]);
 
   return (
-    <section id="about" className="py-24 bg-light text-black">
-      <div className="container mx-auto px-6">
-        <div className="grid md:grid-cols-2 gap-16 items-center">
-          
+    <section
+      ref={sectionRef}
+      id="about"
+      className="py-24 bg-[#FFFFFF] text-[#1E1E1E] border-b border-black/[0.08] relative overflow-hidden"
+    >
+      {/* Subtle scroll-responsive geometric accent */}
+      <motion.div
+        aria-hidden="true"
+        style={shouldReduceMotion ? undefined : { y: decorY }}
+        className="hidden md:block absolute top-16 right-12 w-24 h-24 rounded-full bg-[#FBF4D9]/70 border border-black/[0.05] pointer-events-none"
+      />
+
+      <div className="max-w-6xl mx-auto px-6 relative z-10">
+        <SectionHeading
+          indexLabel="01"
+          subtitle="Background & Direction"
+          title="About"
+          italicAccent="Me"
+        />
+
+        <div className="grid lg:grid-cols-12 gap-12 lg:gap-14 items-start">
+          {/* Natural Student-Developer Narrative grounded in GitHub & Portfolio */}
           <motion.div
-            initial={{ opacity: 0, x: -50 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.8 }}
+            initial={shouldReduceMotion ? false : { opacity: 0, y: 18 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={VIEWPORT_CONFIG}
+            transition={{ duration: 0.5, ease: JITTER_EASE }}
+            className="lg:col-span-7 space-y-5 text-[#444444] text-base sm:text-lg leading-relaxed"
           >
-            <SectionHeading title="About Me" subtitle="Get to know me" className="!mb-8" />
-            <h3 className="text-2xl font-semibold mb-6">
-              A tech enthusiast dedicated to building intelligent solutions.
-            </h3>
-            <p className="text-gray-700 mb-6 leading-relaxed">
-              Hello! I'm Bishwashree Chakraborty, a B.Tech Computer Science and Engineering student at Barak Valley Engineering College. My journey in technology is driven by a deep fascination with how Artificial Intelligence and Machine Learning can solve complex, real-world problems.
+            <p className="text-xl sm:text-2xl text-[#1E1E1E] font-medium leading-snug">
+              I&apos;m a B.Tech Computer Science and Engineering student building practical software across backend APIs, machine learning, and computer vision.
             </p>
-            <p className="text-gray-700 leading-relaxed">
-              With a strong focus on Computer Vision and Software Development, I continually seek to expand my knowledge and apply it through hands-on projects. Whether it's crafting algorithms or building robust applications, I'm always eager for the next challenge.
+
+            <p>
+              My hands-on work started with core C++, Java desktop applications, and OpenCV experiments, and has grown into end-to-end AI systems. During my summer internship at{' '}
+              <span className="text-[#1E1E1E] font-medium">IIT Guwahati&apos;s Technology Innovation Hub</span>, I built PyTorch classification and segmentation ensembles paired with Explainable AI (Grad-CAM and uncertainty maps) for brain MRI scans.
+            </p>
+
+            <p>
+              Across my recent GitHub repositories, I&apos;ve been combining ML with full-stack engineering—building{' '}
+              <span className="text-[#1E1E1E] font-medium">PathPilot AI</span> with FastAPI, React, TypeScript, LangGraph, and ChromaDB, packaging{' '}
+              <span className="text-[#1E1E1E] font-medium">FoodScan</span> with FastAPI and Docker, and currently developing{' '}
+              <span className="text-[#1E1E1E] font-medium">PhishGuard AI</span> around deterministic offline URL feature extraction, SQLite persistence, and Pytest testing before training local classifiers.
             </p>
           </motion.div>
 
-          <div className="grid grid-cols-2 gap-6">
-            {stats.map((stat, index) => (
-              <motion.div
-                key={index}
-                initial={{ opacity: 0, y: 30 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.5, delay: index * 0.1 }}
-                className="bg-white p-8 border border-gray-200 shadow-sm hover:shadow-xl hover:border-red transition-all group"
-              >
-                {stat.icon}
-                <h4 className="text-3xl font-bold mb-2 group-hover:text-red transition-colors">{stat.value}</h4>
-                <p className="text-sm text-gray-500 font-medium uppercase tracking-wide">{stat.label}</p>
-              </motion.div>
-            ))}
-          </div>
+          {/* Editorial Fact Ledger with staggered rows */}
+          <motion.div
+            initial={shouldReduceMotion ? false : { opacity: 0, y: 18 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={VIEWPORT_CONFIG}
+            transition={{ duration: 0.5, delay: 0.08, ease: JITTER_EASE }}
+            className="lg:col-span-5 bg-[#FAF9F5] border border-black/[0.09] rounded-md p-6 sm:p-7"
+          >
+            <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#6E6E6E] pb-4 border-b border-black/[0.08]">
+              Developer Profile Notes
+            </p>
 
+            <motion.dl
+              {...(shouldReduceMotion ? {} : staggerContainerPreset(0.06, 0.08))}
+              className="divide-y divide-black/[0.08]"
+            >
+              {EDITORIAL_DETAILS.map((item) => (
+                <motion.div
+                  key={item.label}
+                  variants={shouldReduceMotion ? undefined : staggerItemPreset}
+                  className="py-4 first:pt-4 last:pb-0"
+                >
+                  <dt className="font-mono text-[11px] uppercase tracking-wider text-[#5A4896] mb-1">
+                    {item.label}
+                  </dt>
+                  <dd className="text-sm text-[#1E1E1E] leading-relaxed">{item.value}</dd>
+                </motion.div>
+              ))}
+            </motion.dl>
+          </motion.div>
         </div>
       </div>
     </section>

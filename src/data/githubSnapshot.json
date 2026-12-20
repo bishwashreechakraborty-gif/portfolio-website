@@ -1,5 +1,5 @@
 {
-  "syncedAt": "2026-12-19T03:22:10.294Z",
+  "syncedAt": "2026-12-20T03:01:45.896Z",
   "repositories": [
     {
       "name": "portfolio-website",
@@ -20,9 +20,9 @@
         "ui-design",
         "web-design"
       ],
-      "pushed_at": "2026-12-18T10:08:58Z",
+      "pushed_at": "2026-12-19T17:46:09Z",
       "default_branch": "main",
-      "size": 602,
+      "size": 615,
       "fork": false,
       "stargazers_count": 0
     },
@@ -33,11 +33,11 @@
       "hasReadme": true,
       "html_url": "https://github.com/bishwashreechakraborty-gif/PhishGuard-AI",
       "homepage": "",
-      "language": "Python",
+      "language": "Jupyter Notebook",
       "topics": [],
-      "pushed_at": "2026-12-18T08:05:55Z",
+      "pushed_at": "2026-12-19T17:23:00Z",
       "default_branch": "main",
-      "size": 130,
+      "size": 636,
       "fork": false,
       "stargazers_count": 0
     },

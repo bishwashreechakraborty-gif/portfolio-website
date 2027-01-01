@@ -1,6 +1,21 @@
 {
-  "syncedAt": "2026-12-31T04:34:41.098Z",
+  "syncedAt": "2027-01-01T04:50:36.744Z",
   "repositories": [
+    {
+      "name": "PhishGuard-AI",
+      "description": "AI-Powered Phishing Website Detection and Threat Intelligence System.",
+      "readmeSummary": "An AI-powered, explainable phishing website detection and threat intelligence platform built around independently trained, local machine learning models.",
+      "hasReadme": true,
+      "html_url": "https://github.com/bishwashreechakraborty-gif/PhishGuard-AI",
+      "homepage": "",
+      "language": "Python",
+      "topics": [],
+      "pushed_at": "2026-12-31T10:01:11Z",
+      "default_branch": "main",
+      "size": 4148,
+      "fork": false,
+      "stargazers_count": 0
+    },
     {
       "name": "portfolio-website",
       "description": "A responsive personal portfolio website showcasing my skills, projects, and contact details using HTML and CSS.",
@@ -20,24 +35,9 @@
         "ui-design",
         "web-design"
       ],
-      "pushed_at": "2026-12-30T04:24:39Z",
+      "pushed_at": "2026-12-31T04:34:42Z",
       "default_branch": "main",
-      "size": 646,
-      "fork": false,
-      "stargazers_count": 0
-    },
-    {
-      "name": "PhishGuard-AI",
-      "description": "AI-Powered Phishing Website Detection and Threat Intelligence System.",
-      "readmeSummary": "An AI-powered, explainable phishing website detection and threat intelligence platform built around independently trained, local machine learning models.",
-      "hasReadme": true,
-      "html_url": "https://github.com/bishwashreechakraborty-gif/PhishGuard-AI",
-      "homepage": "",
-      "language": "Python",
-      "topics": [],
-      "pushed_at": "2026-12-27T12:53:24Z",
-      "default_branch": "main",
-      "size": 3999,
+      "size": 647,
       "fork": false,
       "stargazers_count": 0
     },
